@@ -1,0 +1,489 @@
+
+
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SortTech</title>
+
+<style>
+body {
+    font-family: Arial;
+    background: #111;
+    color: white;
+    margin: 0;
+}
+
+h1 {
+    text-align: center;
+}
+
+.main {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+}
+
+.left, .right {
+    width: 48%;
+}
+
+#array {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+    height: 320px;
+    align-items: flex-end;
+}
+
+.bar {
+    width: 30px;
+    margin: 3px;
+    background: #3498db;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    color: white;
+    font-size: 12px;
+    border-radius: 5px;
+    padding-top: 5px;
+}
+
+.active { background: #e74c3c !important; }
+.swap { background: #f1c40f !important; }
+.sorted { background: #2ecc71 !important; }
+
+.controls {
+    margin-top: 20px;
+    text-align: center;
+}
+
+button {
+    background: #2ecc71;
+    color: white;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+select {
+    padding: 8px;
+    border-radius: 5px;
+    background: #3498db;
+    color: white;
+    border: none;
+}
+
+input[type="range"] {
+    accent-color: #e67e22;
+}
+
+pre {
+    background: #222;
+    padding: 10px;
+    text-align: left;
+    overflow-x: auto;
+}
+
+.desc {
+    background: #333;
+    padding: 10px;
+    margin-top: 10px;
+}
+
+.complexity {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+.box {
+    background: #222;
+    padding: 10px;
+    border-radius: 5px;
+    width: 48%;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<h1>SortTech</h1>
+
+<div class="controls">
+    <select id="algorithm">
+        <option value="bubble">Bubble Sort</option>
+        <option value="selection">Selection Sort</option>
+        <option value="insertion">Insertion Sort</option>
+    </select>
+
+    <button onclick="generateArray()">Generate</button>
+    <button onclick="start()">Start</button>
+    <button onclick="prevStep()">Previous</button>
+    <button onclick="nextStep()">Next</button>
+
+    <br><br>
+
+    Speed: <input type="range" id="speed" min="50" max="1000" value="300">
+</div>
+
+<div class="main">
+
+    <div class="left">
+        <div id="array"></div>
+    </div>
+
+    <div class="right">
+        <pre id="code"></pre>
+        <div class="desc" id="desc"></div>
+    </div>
+
+</div>
+
+<script>
+    function highlightCode(code) {
+    // simple syntax coloring
+    return code
+        .replace(/(int|for|while|if|class|public|static|void|import|Scanner)/g, '<span style="color:#00d9ff;">$1</span>')
+        .replace(/(System\.out\.print|System\.out\.println)/g, '<span style="color:#ff9f43;">$1</span>')
+        .replace(/("[^"]*")/g, '<span style="color:#2ecc71;">$1</span>')
+        .replace(/(\/\/.*)/g, '<span style="color:#888;">$1</span>');
+}
+
+// Main data structures
+let array = [];        // stores current array
+let steps = [];        // stores animation steps
+let currentStep = 0;   // tracks current animation step
+
+// 🔹 Generate random array
+function generateArray() {
+    array = [];
+    steps = [];
+    currentStep = 0;
+
+    for (let i = 0; i < 10; i++) {
+        array.push(Math.floor(Math.random() * 90) + 10);
+    }
+
+    renderStep({ array });
+}
+
+// 🔹 Render bars on screen
+function renderStep(step) {
+    const container = document.getElementById("array");
+    container.innerHTML = "";
+
+    step.array.forEach((val, idx) => {
+        const bar = document.createElement("div");
+        bar.classList.add("bar");
+
+        // height represents value
+        bar.style.height = val * 3 + "px";
+        bar.textContent = val;
+
+        // Highlight states
+        if (step.active?.includes(idx)) bar.classList.add("active");
+        if (step.swap?.includes(idx)) bar.classList.add("swap");
+        if (step.sorted?.includes(idx)) bar.classList.add("sorted");
+
+        container.appendChild(bar);
+    });
+}
+
+// 🔹 Save each step for animation
+function recordStep(arr, active = [], swap = [], sorted = []) {
+    steps.push({
+        array: [...arr], // copy array
+        active,
+        swap,
+        sorted
+    });
+}
+
+/////////////////////////
+// 🔸 SORTING ALGORITHMS
+/////////////////////////
+
+// Bubble Sort
+function bubbleSort(arr) {
+    let a = [...arr];
+
+    for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < a.length - i - 1; j++) {
+
+            // comparing elements
+            recordStep(a, [j, j + 1]);
+
+            if (a[j] > a[j + 1]) {
+
+                // swap step
+                recordStep(a, [], [j, j + 1]);
+
+                [a[j], a[j + 1]] = [a[j + 1], a[j]];
+            }
+        }
+
+        // mark last element sorted
+        recordStep(a, [], [], [a.length - i - 1]);
+    }
+}
+
+// Selection Sort
+function selectionSort(arr) {
+    let a = [...arr];
+
+    for (let i = 0; i < a.length; i++) {
+        let min = i;
+
+        for (let j = i + 1; j < a.length; j++) {
+
+            // comparing current minimum
+            recordStep(a, [min, j]);
+
+            if (a[j] < a[min]) {
+                min = j;
+            }
+        }
+
+        // swap minimum with current position
+        recordStep(a, [], [i, min]);
+        [a[i], a[min]] = [a[min], a[i]];
+
+        // mark sorted
+        recordStep(a, [], [], [i]);
+    }
+}
+
+// Insertion Sort
+function insertionSort(arr) {
+    let a = [...arr];
+
+    for (let i = 1; i < a.length; i++) {
+        let key = a[i];
+        let j = i - 1;
+
+        // shift elements
+        while (j >= 0 && a[j] > key) {
+            recordStep(a, [j, j + 1]);
+            a[j + 1] = a[j];
+            j--;
+        }
+
+        // insert key
+        a[j + 1] = key;
+
+        recordStep(a, [], [], [i]);
+    }
+}
+
+/////////////////////////
+// 🔸 CONTROL FUNCTIONS
+/////////////////////////
+
+function start() {
+    steps = [];
+    currentStep = 0;
+
+    let algo = document.getElementById("algorithm").value;
+
+    // choose algorithm
+    if (algo === "bubble") {
+        bubbleSort(array);
+        showInfo("bubble");
+    }
+    else if (algo === "selection") {
+        selectionSort(array);
+        showInfo("selection");
+    }
+    else {
+        insertionSort(array);
+        showInfo("insertion");
+    }
+
+    animate();
+}
+
+// 🔹 Play animation
+function animate() {
+    let speed = document.getElementById("speed").value;
+
+    let interval = setInterval(() => {
+        if (currentStep >= steps.length) {
+            clearInterval(interval);
+            return;
+        }
+
+        renderStep(steps[currentStep]);
+        currentStep++;
+    }, speed);
+}
+
+// 🔹 Manual controls
+function nextStep() {
+    if (currentStep < steps.length) {
+        renderStep(steps[currentStep++]);
+    }
+}
+
+function prevStep() {
+    if (currentStep > 0) {
+        renderStep(steps[--currentStep]);
+    }
+}
+
+/////////////////////////
+// 🔸 INFO DISPLAY
+/////////////////////////
+
+function showInfo(type) {
+    const code = document.getElementById("code");
+    const desc = document.getElementById("desc");
+
+    const codes = {
+        bubble: `import java.util.*;
+
+class BubbleSort {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter number of elements: ");
+        int n = sc.nextInt();
+
+        int[] arr = new int[n];
+
+        System.out.println("Enter elements:");
+        for (int i = 0; i < n; i++) {
+            arr[i] = sc.nextInt();
+        }
+
+        // Bubble Sort
+        for (int i = 0; i < n; i++) {
+            for (int j = 0; j < n - i - 1; j++) {
+                if (arr[j] > arr[j + 1]) {
+                    int temp = arr[j];
+                    arr[j] = arr[j + 1];
+                    arr[j + 1] = temp;
+                }
+            }
+        }
+
+        System.out.println("Sorted array:");
+        for (int num : arr) {
+            System.out.print(num + " ");
+        }
+    }
+}`,
+
+        selection: `import java.util.*;
+
+class SelectionSort {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter n: ");
+        int n = sc.nextInt();
+
+        int[] arr = new int[n];
+
+        System.out.println("Enter elements:");
+        for (int i = 0; i < n; i++) {
+            arr[i] = sc.nextInt();
+        }
+
+        for (int i = 0; i < n; i++) {
+            int min = i;
+
+            for (int j = i + 1; j < n; j++) {
+                if (arr[j] < arr[min]) {
+                    min = j;
+                }
+            }
+
+            int temp = arr[i];
+            arr[i] = arr[min];
+            arr[min] = temp;
+        }
+
+        System.out.println("Sorted array:");
+        for (int num : arr) {
+            System.out.print(num + " ");
+        }
+    }
+}`,
+
+        insertion: `import java.util.*;
+
+class InsertionSort {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+
+        System.out.print("Enter n: ");
+        int n = sc.nextInt();
+
+        int[] arr = new int[n];
+
+        System.out.println("Enter elements:");
+        for (int i = 0; i < n; i++) {
+            arr[i] = sc.nextInt();
+        }
+
+        for (int i = 1; i < n; i++) {
+            int key = arr[i];
+            int j = i - 1;
+
+            while (j >= 0 && arr[j] > key) {
+                arr[j + 1] = arr[j];
+                j--;
+            }
+
+            arr[j + 1] = key;
+        }
+
+        System.out.println("Sorted array:");
+        for (int num : arr) {
+            System.out.print(num + " ");
+        }
+    }
+}`
+    };
+
+    const data = {
+        bubble: ["O(n²)", "O(1)", "Repeatedly swaps adjacent elements"],
+        selection: ["O(n²)", "O(1)", "Finds minimum and swaps"],
+        insertion: ["O(n²)", "O(1)", "Builds sorted array step by step"]
+    };
+
+    code.textContent = codes[type];
+
+    desc.innerHTML = `
+    <h3>${type.toUpperCase()}</h3>
+
+    <div class="complexity">
+        <div class="box">
+            <h4>Time Complexity</h4>
+            <p>${data[type][0]}</p>
+        </div>
+
+        <div class="box">
+            <h4>Space Complexity</h4>
+            <p>${data[type][1]}</p>
+        </div>
+    </div>
+
+    <p style="margin-top:10px;">${data[type][2]}</p>
+`;
+}
+
+// 🔹 Initialize
+generateArray();
+
+</script>
+
+</script>
+
+</body>
+</html>
